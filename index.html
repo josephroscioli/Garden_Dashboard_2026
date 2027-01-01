@@ -302,9 +302,11 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
-        .card-header-actions { display: flex; align-items: center; gap: 8px; }
+        .card-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .card-header-actions select { padding: 4px 8px; font-size: 0.8rem; width: auto; }
 
         details.form-collapsible {
@@ -407,34 +409,36 @@
         .btn-danger { background: var(--danger); }
         .btn-danger:hover { background: #b71c1c; }
 
-        .table-wrapper { width: 100%; overflow-x: hidden; }
+        .table-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
         table {
             width: 100%;
+            min-width: 640px;
             border-collapse: collapse;
             text-align: left;
-            font-size: clamp(0.7rem, 2.2vw, 0.9rem);
-            table-layout: fixed;
+            font-size: clamp(0.78rem, 2vw, 0.92rem);
         }
 
         th, td {
-            padding: 6px 4px;
+            padding: 8px 10px;
             border-bottom: 1px solid var(--border);
-            word-wrap: break-word;
             overflow-wrap: break-word;
+            word-break: normal;
+            vertical-align: top;
         }
 
         @media (min-width: 768px) {
             table { font-size: 0.95rem; }
-            th, td { padding: 12px 16px; }
+            th, td { padding: 12px 14px; }
         }
 
         th {
             background: #f8faf8;
             color: var(--text-light);
             font-weight: 600;
-            font-size: clamp(0.65rem, 2vw, 0.85rem);
+            font-size: clamp(0.68rem, 1.8vw, 0.82rem);
             text-transform: uppercase;
+            white-space: nowrap;
         }
 
         tr:hover { background: #fdfdfd; }
@@ -444,6 +448,7 @@
             gap: 4px;
             align-items: center;
             justify-content: flex-start;
+            white-space: nowrap;
         }
 
         .icon-btn {
@@ -642,27 +647,34 @@
         .badge {
             background: #e8efe9;
             color: var(--primary-dark);
-            padding: 2px 6px;
+            padding: 2px 7px;
             border-radius: 8px;
-            font-size: clamp(0.65rem, 2vw, 0.8rem);
+            font-size: clamp(0.7rem, 1.9vw, 0.82rem);
             font-weight: 600;
             display: inline-block;
-            margin-right: 2px;
-            margin-bottom: 2px;
-            word-break: break-word;
+            margin-right: 3px;
+            margin-bottom: 3px;
+            word-break: normal;
+        }
+
+        .badge-type, .badge-area {
+            white-space: nowrap;
         }
 
         .badge-type { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
         .badge-area { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
 
         .author-tag {
+            display: block;
+            width: fit-content;
             font-size: 0.72rem;
             color: #555;
             background: #f0f4f8;
-            padding: 1px 5px;
+            padding: 1px 6px;
             border-radius: 4px;
             border: 1px solid #d0d7de;
-            margin-left: 4px;
+            margin-top: 4px;
+            white-space: nowrap;
         }
 
         .modal {
@@ -950,7 +962,6 @@
                         <input type="color" id="layout-box-color" value="#4caf50" style="height: 38px; padding: 2px;">
                     </div>
                     <button class="btn btn-secondary" style="margin-top: auto;" onclick="clearSelectedLayoutBox()">🗑️ Remove Crop Box</button>
-                    <button class="btn btn-danger" style="margin-top: auto; margin-left: auto;" onclick="clearAllLayoutBoxes()">🧹 Clear Year Map Boxes</button>
                 </div>
 
                 <div class="layout-editor-container" id="layout-container">
@@ -1252,12 +1263,12 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th style="width: 19%;">Tool Name</th>
-                                    <th style="width: 13%;">Type</th>
-                                    <th style="width: 12%;">Area</th>
-                                    <th style="width: 22%;">Tags / Targets</th>
-                                    <th style="width: 21%;">Notes</th>
-                                    <th style="width: 13%;">Actions</th>
+                                    <th style="width: 22%;">Tool Name</th>
+                                    <th style="width: 14%;">Type</th>
+                                    <th style="width: 11%;">Area</th>
+                                    <th style="width: 20%;">Tags / Targets</th>
+                                    <th style="width: 22%;">Notes</th>
+                                    <th style="width: 11%;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="tools-table-body"></tbody>
@@ -1577,7 +1588,6 @@
             }
         }
 
-        // Streamlined auth-only check: never sends `state` or `files`
         async function verifyPinWithWorker(pin) {
             const res = await fetch(WORKER_URL, {
                 method: "POST",
@@ -2405,15 +2415,6 @@
                 saveState();
             } else {
                 alert("Please select a crop box on the canvas first.");
-            }
-        }
-
-        function clearAllLayoutBoxes() {
-            const bucket = getYearBucket();
-            if (confirm(`Are you sure you want to clear all mapped crop boxes for ${activeYear}?`)) {
-                bucket.layoutBoxes = [];
-                selectedBoxIndex = -1;
-                saveState();
             }
         }
 
