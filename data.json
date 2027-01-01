@@ -1,7 +1,7 @@
 {
-  "lastUpdated": "2027-01-01 09:07",
+  "lastUpdated": "2027-01-01 09:19",
   "lastUpdatedBy": "Rob",
-  "activeYear": "2026",
+  "activeYear": "2027",
   "years": {
     "2026": {
       "crops": [
@@ -1183,6 +1183,13 @@
           "year": "2026"
         }
       ]
+    },
+    "2027": {
+      "crops": [],
+      "metricDefs": [],
+      "measurements": [],
+      "harvests": [],
+      "layoutBoxes": []
     }
   },
   "logs": [
