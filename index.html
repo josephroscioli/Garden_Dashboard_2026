@@ -1219,6 +1219,10 @@
                                 </div>
                                 <div class="tag-select-container" id="tool-tags-container"></div>
                             </div>
+                            <div class="form-group">
+                                <label>Notes / What It Does</label>
+                                <textarea id="tool-notes" rows="3" placeholder="e.g. Deep aeration without inverting soil layers; mix 2 tbsp/gal with spreader..."></textarea>
+                            </div>
                             <div style="display:flex; gap:8px;">
                                 <button type="submit" class="btn" id="tool-save-btn">Save Tool</button>
                                 <button type="button" class="btn btn-secondary" id="tool-cancel-btn" style="display: none;" onclick="resetToolForm()">Cancel</button>
@@ -1248,11 +1252,12 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th style="width: 22%;">Tool Name</th>
-                                    <th style="width: 15%;">Type</th>
-                                    <th style="width: 15%;">Area</th>
-                                    <th style="width: 33%;">Tags / Targets</th>
-                                    <th style="width: 15%;">Actions</th>
+                                    <th style="width: 19%;">Tool Name</th>
+                                    <th style="width: 13%;">Type</th>
+                                    <th style="width: 12%;">Area</th>
+                                    <th style="width: 22%;">Tags / Targets</th>
+                                    <th style="width: 21%;">Notes</th>
+                                    <th style="width: 13%;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="tools-table-body"></tbody>
@@ -1320,6 +1325,7 @@
     </div>
 
     <script>
+        const WORKER_URL = "https://garden-dashboard-sync.joseph-roscioli.workers.dev";
         const DEFAULT_TOOL_TAGS = [
             "soil texture", "soil nutrient", "soil pest", "foliar pest",
             "fruit pest", "bacterial", "fungal", "beetle", "plum curc", "insect", "leafhopper"
@@ -1355,6 +1361,15 @@
         let localStagedPhotos = {};
         let pendingDeleteFn = null;
 
+        function escapeHtml(text) {
+            return (text || '')
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
         function detectYearFromDate(dateStr, fallback = "2026") {
             if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
                 return dateStr.slice(0, 4);
@@ -1383,6 +1398,24 @@
             return ensureYearBucket(year);
         }
 
+        function hasAnyRecordsInState(candidate = state) {
+            const yearsObj = (candidate && candidate.years) || {};
+            const hasYearRecords = Object.values(yearsObj).some(bucket => {
+                if (!bucket) return false;
+                return (
+                    (Array.isArray(bucket.crops) && bucket.crops.length > 0) ||
+                    (Array.isArray(bucket.metricDefs) && bucket.metricDefs.length > 0) ||
+                    (Array.isArray(bucket.measurements) && bucket.measurements.length > 0) ||
+                    (Array.isArray(bucket.harvests) && bucket.harvests.length > 0) ||
+                    (Array.isArray(bucket.layoutBoxes) && bucket.layoutBoxes.length > 0)
+                );
+            });
+            const hasSharedRecords =
+                (Array.isArray(candidate && candidate.logs) && candidate.logs.length > 0) ||
+                (Array.isArray(candidate && candidate.tools) && candidate.tools.length > 0);
+            return hasYearRecords || hasSharedRecords;
+        }
+
         function normalizeStateShape(raw) {
             const base = {
                 lastUpdated: (raw && raw.lastUpdated) || new Date().toISOString().replace('T', ' ').slice(0, 16),
@@ -1390,7 +1423,9 @@
                 activeYear: (raw && raw.activeYear) ? String(raw.activeYear) : "2026",
                 years: {},
                 logs: Array.isArray(raw && raw.logs) ? raw.logs : [],
-                tools: Array.isArray(raw && raw.tools) ? raw.tools : [],
+                tools: Array.isArray(raw && raw.tools)
+                    ? raw.tools.map(t => ({ ...t, notes: typeof (t && t.notes) === 'string' ? t.notes : '' }))
+                    : [],
                 toolTagList: Array.isArray(raw && raw.toolTagList) && raw.toolTagList.length
                     ? [...raw.toolTagList]
                     : [...DEFAULT_TOOL_TAGS]
@@ -1410,7 +1445,6 @@
                 });
             }
 
-            // Migrate legacy flat data.json (crops, harvests, measurements, metricDefs, layoutBoxes) into year buckets
             const hasLegacyData = raw && (
                 (Array.isArray(raw.crops) && raw.crops.length) ||
                 (Array.isArray(raw.harvests) && raw.harvests.length) ||
@@ -1543,16 +1577,16 @@
             }
         }
 
+        // Streamlined auth-only check: never sends `state` or `files`
         async function verifyPinWithWorker(pin) {
-            const WORKER_URL = "https://garden-dashboard-sync.joseph-roscioli.workers.dev";
             const res = await fetch(WORKER_URL, {
                 method: "POST",
                 mode: "cors",
-                headers: { 
+                headers: {
                     "Content-Type": "application/json",
                     "X-Garden-Auth": pin
                 },
-                body: JSON.stringify({ data: state, files: [] })
+                body: JSON.stringify({ action: "auth" })
             });
 
             if (res.status === 401) {
@@ -1694,6 +1728,9 @@
 
         function ensureToolDefaults() {
             if (!state.tools) state.tools = [];
+            state.tools.forEach(t => {
+                if (typeof t.notes !== 'string') t.notes = '';
+            });
             if (!state.toolTagList || state.toolTagList.length === 0) {
                 state.toolTagList = [...DEFAULT_TOOL_TAGS];
             } else {
@@ -1707,7 +1744,7 @@
             if (!activePin) return;
 
             try {
-                const res = await fetch('./data.json?v=' + new Date().getTime());
+                const res = await fetch('./data.json?v=' + new Date().getTime(), { cache: 'no-store' });
                 if (!res.ok) throw new Error("Could not fetch data.json");
                 const data = await res.json();
 
@@ -1869,6 +1906,7 @@
                 "Type": t.type,
                 "Area": t.area,
                 "Tags / Targets": (t.tags || []).join(', '),
+                "Notes": t.notes || "",
                 "Author": t.author || ""
             }));
             const wsTools = XLSX.utils.json_to_sheet(toolsData.length ? toolsData : [{}]);
@@ -1902,7 +1940,6 @@
                 try {
                     const incoming = normalizeStateShape(JSON.parse(e.target.result));
 
-                    // Merge year buckets without destroying other years
                     Object.entries(incoming.years).forEach(([yr, bucket]) => {
                         const target = ensureYearBucket(yr);
                         const mergeById = (dst, src) => {
@@ -1918,12 +1955,17 @@
                         mergeById(target.layoutBoxes, bucket.layoutBoxes);
                     });
 
-                    // Merge shared logs and tools by id
                     const logIds = new Set(state.logs.map(l => l.id));
                     incoming.logs.forEach(l => { if (!logIds.has(l.id)) state.logs.push(l); });
 
-                    const toolIds = new Set(state.tools.map(t => t.id));
-                    incoming.tools.forEach(t => { if (!toolIds.has(t.id)) state.tools.push(t); });
+                    const toolMap = new Map(state.tools.map(t => [t.id, t]));
+                    incoming.tools.forEach(t => {
+                        if (!toolMap.has(t.id)) {
+                            state.tools.push({ ...t, notes: typeof t.notes === 'string' ? t.notes : '' });
+                        } else if (!toolMap.get(t.id).notes && t.notes) {
+                            toolMap.get(t.id).notes = t.notes;
+                        }
+                    });
 
                     incoming.toolTagList.forEach(tag => {
                         if (!state.toolTagList.includes(tag)) state.toolTagList.push(tag);
@@ -2164,11 +2206,11 @@
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><strong>${crop.name}</strong></td>
+                    <td><strong>${escapeHtml(crop.name)}</strong></td>
                     <td>${crop.datePlanted ? crop.datePlanted.slice(5) : 'N/A'}</td>
                     <td>${crop.amountPlanted}</td>
                     <td><span class="badge">${harvestDisplay}</span></td>
-                    <td><span class="badge" style="background:#f0f4f8; border:1px solid #d0d7de; color:#333;">${crop.harvestUnit || 'lbs'}</span></td>
+                    <td><span class="badge" style="background:#f0f4f8; border:1px solid #d0d7de; color:#333;">${escapeHtml(crop.harvestUnit || 'lbs')}</span></td>
                     <td class="actions-cell">
                         <button class="icon-btn" onclick="editCrop('${crop.id}')" title="Edit">✏️</button>
                         <button class="icon-btn delete" onclick="deleteCrop('${crop.id}')" title="Hard Remove">🗑️</button>
@@ -2192,7 +2234,7 @@
             if (!select) return;
             const currentVal = select.value;
 
-            select.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            select.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
             if (currentVal && bucket.crops.some(c => c.id === currentVal)) {
                 select.value = currentVal;
             }
@@ -2574,8 +2616,8 @@
             const prevMeasCrop = measCropSelect.value;
             const prevChartCrop = chartCropSelect.value;
 
-            measCropSelect.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-            chartCropSelect.innerHTML = `<option value="ALL">All Crops</option>` + bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            measCropSelect.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+            chartCropSelect.innerHTML = `<option value="ALL">All Crops</option>` + bucket.crops.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
 
             if (prevMeasCrop && bucket.crops.some(c => c.id === prevMeasCrop)) measCropSelect.value = prevMeasCrop;
             if (prevChartCrop && (prevChartCrop === 'ALL' || bucket.crops.some(c => c.id === prevChartCrop))) chartCropSelect.value = prevChartCrop;
@@ -2592,7 +2634,7 @@
                 return hasMeasurements || isFreshlyCreated;
             });
 
-            const metricOpts = activeMetricDefs.map(m => `<option value="${m.id}">${m.name} (${m.unit})</option>`).join('');
+            const metricOpts = activeMetricDefs.map(m => `<option value="${m.id}">${escapeHtml(m.name)} (${escapeHtml(m.unit)})</option>`).join('');
             measMetricSelect.innerHTML = metricOpts;
             chartMetricSelect.innerHTML = metricOpts;
 
@@ -2617,13 +2659,13 @@
             sorted.forEach(m => {
                 const crop = bucket.crops.find(c => c.id === m.cropId);
                 const metric = bucket.metricDefs.find(md => md.id === m.metricId);
-                const authorBadge = m.author ? `<span class="author-tag">${m.author}</span>` : '';
+                const authorBadge = m.author ? `<span class="author-tag">${escapeHtml(m.author)}</span>` : '';
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td>${m.date ? m.date.slice(5) : 'N/A'}${authorBadge}</td>
-                    <td>${crop ? crop.name : '<em>Deleted</em>'}</td>
-                    <td>${metric ? `${metric.name}` : 'Unknown'}</td>
+                    <td>${crop ? escapeHtml(crop.name) : '<em>Deleted</em>'}</td>
+                    <td>${metric ? escapeHtml(metric.name) : 'Unknown'}</td>
                     <td><strong>${m.value}</strong></td>
                     <td class="actions-cell">
                         <button class="icon-btn" onclick="editMeas('${m.id}')" title="Edit">✏️</button>
@@ -2762,7 +2804,7 @@
                 if (legendContainer) {
                     const item = document.createElement('div');
                     item.className = 'legend-item';
-                    item.innerHTML = `<span class="legend-color-dot" style="background-color: ${strokeColor};"></span> ${cropName}`;
+                    item.innerHTML = `<span class="legend-color-dot" style="background-color: ${strokeColor};"></span> ${escapeHtml(cropName)}`;
                     legendContainer.appendChild(item);
                 }
 
@@ -2835,7 +2877,7 @@
                 container.innerHTML += `
                     <label class="tag-option">
                         <input type="checkbox" value="${c.id}" class="crop-tag-chk">
-                        ${c.name}
+                        ${escapeHtml(c.name)}
                     </label>
                 `;
             });
@@ -2996,7 +3038,7 @@
             const logsFilterSelect = document.getElementById('logs-filter-crop');
             const prevFilter = logsFilterSelect.value;
 
-            logsFilterSelect.innerHTML = `<option value="ALL">All Crops</option>` + allCrops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            logsFilterSelect.innerHTML = `<option value="ALL">All Crops</option>` + allCrops.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
             if (prevFilter && (prevFilter === 'ALL' || allCrops.some(c => c.id === prevFilter))) {
                 logsFilterSelect.value = prevFilter;
             }
@@ -3042,16 +3084,11 @@
                 } else {
                     tagsDisplay = tagsList.map(tid => {
                         const crop = allCrops.find(c => c.id === tid);
-                        return crop ? `<span class="badge">${crop.name}</span>` : '';
+                        return crop ? `<span class="badge">${escapeHtml(crop.name)}</span>` : '';
                     }).join(' ');
                 }
 
-                const safeNotes = (l.notes || '')
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;")
-                    .replace(/"/g, "&quot;")
-                    .replace(/'/g, "&#039;");
+                const safeNotes = escapeHtml(l.notes || '');
 
                 let photosGallery = '';
                 if (l.photos && l.photos.length > 0) {
@@ -3068,7 +3105,7 @@
                     photosGallery = `<div class="log-thumb-gallery">${photoImgs}</div>`;
                 }
 
-                const authorBadge = l.author ? `<span class="author-tag">${l.author}</span>` : '';
+                const authorBadge = l.author ? `<span class="author-tag">${escapeHtml(l.author)}</span>` : '';
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
@@ -3197,12 +3234,12 @@
             const prevFormVal = harvestCropSelect.value;
             const prevFilterVal = harvestFilterSelect.value;
 
-            harvestCropSelect.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            harvestCropSelect.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
             if (prevFormVal && bucket.crops.some(c => c.id === prevFormVal)) {
                 harvestCropSelect.value = prevFormVal;
             }
 
-            harvestFilterSelect.innerHTML = `<option value="ALL">All Crops</option>` + bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            harvestFilterSelect.innerHTML = `<option value="ALL">All Crops</option>` + bucket.crops.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
             if (prevFilterVal && (prevFilterVal === 'ALL' || bucket.crops.some(c => c.id === prevFilterVal))) {
                 harvestFilterSelect.value = prevFilterVal;
             }
@@ -3232,16 +3269,16 @@
 
             sorted.forEach(h => {
                 const crop = bucket.crops.find(c => c.id === h.cropId);
-                const authorBadge = h.author ? `<span class="author-tag">${h.author}</span>` : '';
+                const authorBadge = h.author ? `<span class="author-tag">${escapeHtml(h.author)}</span>` : '';
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td>${h.date ? h.date.slice(5) : 'N/A'}${authorBadge}</td>
-                    <td>${crop ? crop.name : '<em>Deleted</em>'}</td>
-                    <td><strong>${h.qty} ${h.unit}</strong></td>
+                    <td>${crop ? escapeHtml(crop.name) : '<em>Deleted</em>'}</td>
+                    <td><strong>${h.qty} ${escapeHtml(h.unit)}</strong></td>
                     <td class="actions-cell">
-                        <button class="icon-btn" onclick="editHarvest('${h.id}')">✏️</button>
-                        <button class="icon-btn delete" onclick="deleteHarvest('${h.id}')">🗑️</button>
+                        <button class="icon-btn" onclick="editHarvest('${h.id}')" title="Edit">✏️</button>
+                        <button class="icon-btn delete" onclick="deleteHarvest('${h.id}')" title="Hard Remove">🗑️</button>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -3257,8 +3294,8 @@
 
             container.innerHTML = state.toolTagList.map(tag => `
                 <label class="tag-option">
-                    <input type="checkbox" value="${tag}" class="tool-tag-chk">
-                    ${tag}
+                    <input type="checkbox" value="${escapeHtml(tag)}" class="tool-tag-chk">
+                    ${escapeHtml(tag)}
                 </label>
             `).join('');
         }
@@ -3282,6 +3319,7 @@
             const name = document.getElementById('tool-name').value.trim();
             const type = document.getElementById('tool-type').value;
             const area = document.getElementById('tool-area').value;
+            const notes = document.getElementById('tool-notes').value.trim();
 
             const selectedTags = [];
             document.querySelectorAll('.tool-tag-chk:checked').forEach(chk => {
@@ -3295,6 +3333,7 @@
                     tool.type = type;
                     tool.area = area;
                     tool.tags = selectedTags;
+                    tool.notes = notes;
                 }
             } else {
                 state.tools.push({
@@ -3303,6 +3342,7 @@
                     type,
                     area,
                     tags: selectedTags,
+                    notes,
                     author: activeUser || null
                 });
             }
@@ -3319,6 +3359,7 @@
             document.getElementById('tool-name').value = tool.name;
             document.getElementById('tool-type').value = tool.type;
             document.getElementById('tool-area').value = tool.area;
+            document.getElementById('tool-notes').value = tool.notes || '';
 
             document.querySelectorAll('.tool-tag-chk').forEach(chk => {
                 chk.checked = Array.isArray(tool.tags) && tool.tags.includes(chk.value);
@@ -3360,7 +3401,7 @@
             tbody.innerHTML = '';
 
             if (!state.tools || state.tools.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No tools or treatments defined yet.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No tools or treatments defined yet.</td></tr>`;
                 return;
             }
 
@@ -3372,23 +3413,28 @@
             if (filterArea !== 'ALL') filtered = filtered.filter(t => t.area === filterArea);
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No tools found matching type/area filters.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No tools found matching type/area filters.</td></tr>`;
                 return;
             }
 
             filtered.forEach(tool => {
                 const tagsDisplay = (Array.isArray(tool.tags) ? tool.tags : [])
-                    .map(tag => `<span class="badge">${tag}</span>`)
+                    .map(tag => `<span class="badge">${escapeHtml(tag)}</span>`)
                     .join(' ');
 
-                const authorBadge = tool.author ? `<span class="author-tag">${tool.author}</span>` : '';
+                const notesDisplay = tool.notes
+                    ? `<span style="white-space: pre-wrap;">${escapeHtml(tool.notes)}</span>`
+                    : '<em>None</em>';
+
+                const authorBadge = tool.author ? `<span class="author-tag">${escapeHtml(tool.author)}</span>` : '';
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><strong>${tool.name}</strong>${authorBadge}</td>
-                    <td><span class="badge badge-type">${tool.type}</span></td>
-                    <td><span class="badge badge-area">${tool.area}</span></td>
+                    <td><strong>${escapeHtml(tool.name)}</strong>${authorBadge}</td>
+                    <td><span class="badge badge-type">${escapeHtml(tool.type)}</span></td>
+                    <td><span class="badge badge-area">${escapeHtml(tool.area)}</span></td>
                     <td>${tagsDisplay || '<em>None</em>'}</td>
+                    <td>${notesDisplay}</td>
                     <td class="actions-cell">
                         <button class="icon-btn" onclick="editTool('${tool.id}')" title="Edit">✏️</button>
                         <button class="icon-btn delete" onclick="deleteTool('${tool.id}')" title="Hard Remove">🗑️</button>
@@ -3412,7 +3458,12 @@
             const btn = document.getElementById('save-file-btn');
             if (!btn || btn.disabled) return;
 
-            const WORKER_URL = "https://garden-dashboard-sync.joseph-roscioli.workers.dev";
+            if (!hasAnyRecordsInState(state)) {
+                const proceed = confirm(
+                    "All years, logs, and tools appear empty. Are you sure you want to overwrite data.json with an empty dataset?"
+                );
+                if (!proceed) return;
+            }
 
             try {
                 const now = new Date();
@@ -3430,6 +3481,7 @@
                 btn.disabled = true;
 
                 const payload = {
+                    action: "save",
                     data: state,
                     files: pendingFilesToUpload
                 };
@@ -3437,7 +3489,7 @@
                 const res = await fetch(WORKER_URL, {
                     method: "POST",
                     mode: "cors",
-                    headers: { 
+                    headers: {
                         "Content-Type": "application/json",
                         "X-Garden-Auth": activePin
                     },
