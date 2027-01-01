@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2027-01-01 09:19",
+  "lastUpdated": "2027-01-01 09:45",
   "lastUpdatedBy": "Rob",
   "activeYear": "2027",
   "years": {
@@ -1185,11 +1185,173 @@
       ]
     },
     "2027": {
-      "crops": [],
+      "crops": [
+        {
+          "id": "_hdc2dus67",
+          "year": "2027",
+          "name": "Corn",
+          "datePlanted": "2027-01-01",
+          "amountPlanted": "1",
+          "dateRipening": "",
+          "harvestUnit": "ear",
+          "author": "Rob"
+        },
+        {
+          "id": "_d0hh4001b",
+          "year": "2027",
+          "name": "Tomato",
+          "datePlanted": "2027-01-01",
+          "amountPlanted": "1",
+          "dateRipening": "",
+          "harvestUnit": "count",
+          "author": "Rob"
+        },
+        {
+          "id": "_c9xsrtpcq",
+          "year": "2027",
+          "name": "Cucumber",
+          "datePlanted": "2027-01-01",
+          "amountPlanted": "1",
+          "dateRipening": "",
+          "harvestUnit": "count",
+          "author": "Rob"
+        },
+        {
+          "id": "_jjg6o47bg",
+          "year": "2027",
+          "name": "Beans",
+          "datePlanted": "2027-01-01",
+          "amountPlanted": "1",
+          "dateRipening": "",
+          "harvestUnit": "lbs",
+          "author": "Rob"
+        },
+        {
+          "id": "_8x3sdqx1u",
+          "year": "2027",
+          "name": "Peas",
+          "datePlanted": "2027-01-01",
+          "amountPlanted": "1",
+          "dateRipening": "",
+          "harvestUnit": "lbs",
+          "author": "Rob"
+        },
+        {
+          "id": "_4dellzw5r",
+          "year": "2027",
+          "name": "Potatoes",
+          "datePlanted": "2027-01-01",
+          "amountPlanted": "1",
+          "dateRipening": "",
+          "harvestUnit": "lbs",
+          "author": "Rob"
+        },
+        {
+          "id": "_z28rditwa",
+          "year": "2027",
+          "name": "Carrots",
+          "datePlanted": "2027-01-01",
+          "amountPlanted": "1",
+          "dateRipening": "",
+          "harvestUnit": "1",
+          "author": "Rob"
+        }
+      ],
       "metricDefs": [],
       "measurements": [],
       "harvests": [],
-      "layoutBoxes": []
+      "layoutBoxes": [
+        {
+          "id": "_kca15hkcg",
+          "year": "2027",
+          "cropId": "_hdc2dus67",
+          "color": "#fbf432",
+          "x": 0.024635036496350404,
+          "y": 0.7007299270072993,
+          "w": 0.4598540145985401,
+          "h": 0.27088402270884016
+        },
+        {
+          "id": "_syo15y364",
+          "year": "2027",
+          "cropId": "_d0hh4001b",
+          "color": "#fb3232",
+          "x": 0.5656934306569343,
+          "y": 0.49472830494728304,
+          "w": 0.06751824817518248,
+          "h": 0.10867802108678021
+        },
+        {
+          "id": "_lj3pwdbjn",
+          "year": "2027",
+          "cropId": "_d0hh4001b",
+          "color": "#fb3232",
+          "x": 0.4607664233576642,
+          "y": 0.49635036496350365,
+          "w": 0.06295620437956201,
+          "h": 0.10867802108678021
+        },
+        {
+          "id": "_eh24zc2qs",
+          "year": "2027",
+          "cropId": "_d0hh4001b",
+          "color": "#fb3232",
+          "x": 0.34671532846715325,
+          "y": 0.5012165450121655,
+          "w": 0.07208029197080296,
+          "h": 0.10867802108678021
+        },
+        {
+          "id": "_yvjdrb0v8",
+          "year": "2027",
+          "cropId": "_4dellzw5r",
+          "color": "#9632fb",
+          "x": 0.2773722627737226,
+          "y": 0.30819140308191395,
+          "w": 0.3567518248175182,
+          "h": 0.1492295214922953
+        },
+        {
+          "id": "_eypqd7z06",
+          "year": "2027",
+          "cropId": "_jjg6o47bg",
+          "color": "#35fb32",
+          "x": 0.6322992700729927,
+          "y": 0.6472019464720195,
+          "w": 0.35036496350364965,
+          "h": 0.10867802108678026
+        },
+        {
+          "id": "_ffmx5x3wo",
+          "year": "2027",
+          "cropId": "_z28rditwa",
+          "color": "#fb8d0e",
+          "x": 0.5364963503649635,
+          "y": 0.8596918085969182,
+          "w": 0.4543795620437957,
+          "h": 0.1248986212489861
+        },
+        {
+          "id": "_u2yfvhnxk",
+          "year": "2027",
+          "cropId": "_c9xsrtpcq",
+          "color": "#0e49fb",
+          "x": 0.13047445255474455,
+          "y": 0.32441200324412006,
+          "w": 0.11313868613138683,
+          "h": 0.3373884833738848
+        },
+        {
+          "id": "_a9mq9hrtc",
+          "year": "2027",
+          "cropId": "_8x3sdqx1u",
+          "color": "#0ec0fb",
+          "x": 0.009124087591240872,
+          "y": 0.33252230332522303,
+          "w": 0.06843065693430657,
+          "h": 0.291970802919708
+        }
+      ]
     }
   },
   "logs": [
