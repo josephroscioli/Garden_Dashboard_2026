@@ -145,6 +145,32 @@
             gap: 8px;
         }
 
+        .year-picker-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 2px 6px;
+        }
+
+        .year-picker-group label {
+            margin: 0;
+            font-size: 0.72rem;
+            color: var(--primary-dark);
+        }
+
+        .year-picker-group select {
+            width: auto;
+            padding: 5px 8px;
+            border: none;
+            background: transparent;
+            font-weight: 700;
+            color: var(--primary-dark);
+            cursor: pointer;
+        }
+
         .last-updated {
             font-size: 0.75rem;
             color: var(--text-light);
@@ -833,6 +859,11 @@
                 </div>
             </div>
             <div class="header-controls">
+                <div class="year-picker-group" title="Select season year (Inventory, Layout, Metrics, Harvest)">
+                    <label for="year-select">Year</label>
+                    <select id="year-select" onchange="handleYearChange(this.value)"></select>
+                    <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.75rem;" onclick="promptAddYear()" title="Add a new season year">+ Year</button>
+                </div>
                 <div id="last-updated-display" class="last-updated">Last Synced: Loading...</div>
                 <button class="btn btn-secondary" id="auth-btn" onclick="promptLogin()">🔑 Log In</button>
                 <button class="btn btn-secondary" onclick="forceReloadLatest()">🔄 Load Latest</button>
@@ -881,7 +912,7 @@
                 </div>
 
                 <div class="card grid-span-2">
-                    <h2>Master Crop Inventory</h2>
+                    <h2>Master Crop Inventory <span id="inventory-year-badge" class="badge"></span></h2>
                     <div class="table-wrapper">
                         <table>
                             <thead>
@@ -905,7 +936,7 @@
         <div id="tab-layout" class="tab-content">
             <div class="card">
                 <h2>
-                    Top-Down Garden Plot Mapping
+                    Top-Down Garden Plot Mapping <span id="layout-year-badge" class="badge"></span>
                     <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-light);">Click &amp; drag on canvas to draw bounding boxes</span>
                 </h2>
 
@@ -919,7 +950,7 @@
                         <input type="color" id="layout-box-color" value="#4caf50" style="height: 38px; padding: 2px;">
                     </div>
                     <button class="btn btn-secondary" style="margin-top: auto;" onclick="clearSelectedLayoutBox()">🗑️ Remove Crop Box</button>
-                    <button class="btn btn-danger" style="margin-top: auto; margin-left: auto;" onclick="clearAllLayoutBoxes()">🧹 Clear All Map Boxes</button>
+                    <button class="btn btn-danger" style="margin-top: auto; margin-left: auto;" onclick="clearAllLayoutBoxes()">🧹 Clear Year Map Boxes</button>
                 </div>
 
                 <div class="layout-editor-container" id="layout-container">
@@ -982,7 +1013,7 @@
             </div>
 
             <div class="chart-container" id="chart-card">
-                <h2>Metric Visualization</h2>
+                <h2>Metric Visualization <span id="metrics-year-badge" class="badge"></span></h2>
                 <div class="chart-controls">
                     <div class="form-group">
                         <label>Filter Crop</label>
@@ -1037,7 +1068,7 @@
             </div>
         </div>
 
-        <!-- TAB 4: FIELD LOGS -->
+        <!-- TAB 4: FIELD LOGS (SHARED ACROSS ALL YEARS) -->
         <div id="tab-logs" class="tab-content">
             <div class="grid">
                 <div class="card">
@@ -1072,7 +1103,7 @@
 
                 <div class="card grid-span-2">
                     <h2>
-                        Field Journal
+                        Field Journal <span class="badge">All Years</span>
                         <div class="card-header-actions">
                             <select id="logs-filter-crop" onchange="renderLogs()">
                                 <option value="ALL">All Crops</option>
@@ -1130,7 +1161,7 @@
 
                 <div class="card grid-span-2">
                     <h2>
-                        Harvest Logs
+                        Harvest Logs <span id="harvest-year-badge" class="badge"></span>
                         <div class="card-header-actions">
                             <select id="harvest-filter-crop" onchange="renderHarvestUI()">
                                 <option value="ALL">All Crops</option>
@@ -1154,7 +1185,7 @@
             </div>
         </div>
 
-        <!-- TAB 6: TOOLS -->
+        <!-- TAB 6: TOOLS (SHARED ACROSS ALL YEARS) -->
         <div id="tab-tools" class="tab-content">
             <div class="grid">
                 <div class="card">
@@ -1198,7 +1229,7 @@
 
                 <div class="card grid-span-2">
                     <h2>
-                        Tools &amp; Treatment Registry
+                        Tools &amp; Treatment Registry <span class="badge">All Years</span>
                         <div class="card-header-actions">
                             <select id="tools-filter-type" onchange="renderToolsUI()">
                                 <option value="ALL">All Types</option>
@@ -1237,18 +1268,18 @@
                 <h2 style="margin-bottom: 12px; color: var(--primary-dark);">⚙️ Dashboard Utilities &amp; Archiving</h2>
                 
                 <div style="border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px;">
-                    <h3 style="font-size: 0.95rem; margin-bottom: 6px;">1. Archive Current Season</h3>
-                    <p style="font-size: 0.8rem; color: var(--text-light); margin-bottom: 8px;">Save active data to a named JSON or structured Excel file with dedicated tabs and auto-filters.</p>
+                    <h3 style="font-size: 0.95rem; margin-bottom: 6px;">1. Export Full Multi-Year Dataset</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-light); margin-bottom: 8px;">Download all years (plus shared logs and tools) as JSON, or export the active year to Excel.</p>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <input type="text" id="archive-name" placeholder="e.g. 2026" style="flex: 1; min-width: 140px;">
-                        <button class="btn" onclick="archiveCurrentSeason()">📦 Archive JSON</button>
-                        <button class="btn btn-secondary" style="background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9;" onclick="exportToExcel()">📊 Export .XLSX</button>
+                        <input type="text" id="archive-name" placeholder="e.g. garden_backup" style="flex: 1; min-width: 140px;">
+                        <button class="btn" onclick="archiveCurrentSeason()">📦 Export JSON</button>
+                        <button class="btn btn-secondary" style="background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9;" onclick="exportToExcel()">📊 Export Active Year .XLSX</button>
                     </div>
                 </div>
 
                 <div style="border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px;">
                     <h3 style="font-size: 0.95rem; margin-bottom: 6px;">2. Load Historical Dataset</h3>
-                    <p style="font-size: 0.8rem; color: var(--text-light); margin-bottom: 8px;">Load a past season's data file into the dashboard to review historical records.</p>
+                    <p style="font-size: 0.8rem; color: var(--text-light); margin-bottom: 8px;">Merge or load a JSON dataset into the multi-year store without losing existing years.</p>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <input type="file" id="load-json-file" accept=".json" style="flex: 1;">
                         <button class="btn btn-secondary" onclick="loadHistoricalFile()">📂 Load File</button>
@@ -1256,9 +1287,9 @@
                 </div>
 
                 <div style="padding-bottom: 8px;">
-                    <h3 style="font-size: 0.95rem; color: var(--danger); margin-bottom: 6px;">3. Reset / Clear Active Data</h3>
-                    <p style="font-size: 0.8rem; color: var(--text-light); margin-bottom: 8px;">Clear all active crop, metric, log, harvest, tool, and layout map records to start fresh for a new season (e.g., 2027).</p>
-                    <button class="btn btn-danger" onclick="confirmResetAllData()">🧹 Reset Active Season Data</button>
+                    <h3 style="font-size: 0.95rem; color: var(--danger); margin-bottom: 6px;">3. Clear Selected Year Only</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-light); margin-bottom: 8px;">Only clears inventory, layout, metrics, and harvests for the currently selected year. Logs, tools, and other years are never reset.</p>
+                    <button class="btn btn-danger" onclick="confirmResetSelectedYearData()">🧹 Clear Selected Year Data</button>
                 </div>
 
                 <div class="modal-footer" style="margin-top: 12px;">
@@ -1294,25 +1325,210 @@
             "fruit pest", "bacterial", "fungal", "beetle", "plum curc", "insect", "leafhopper"
         ];
 
+        function createEmptyYearBucket() {
+            return {
+                crops: [],
+                metricDefs: [],
+                measurements: [],
+                harvests: [],
+                layoutBoxes: []
+            };
+        }
+
         let state = {
             lastUpdated: "Loading...",
             lastUpdatedBy: null,
-            crops: [],
-            metricDefs: [],
-            measurements: [],
+            activeYear: "2026",
+            years: {
+                "2026": createEmptyYearBucket()
+            },
             logs: [],
-            harvests: [],
-            layoutBoxes: [],
             tools: [],
             toolTagList: [...DEFAULT_TOOL_TAGS]
         };
 
+        let activeYear = localStorage.getItem('gd_active_year') || "2026";
         let activePin = localStorage.getItem('gd_pin') || null;
         let activeUser = localStorage.getItem('gd_user') || null;
         let currentLogPhotos = [];
         let pendingFilesToUpload = [];
-
+        let localStagedPhotos = {};
         let pendingDeleteFn = null;
+
+        function detectYearFromDate(dateStr, fallback = "2026") {
+            if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
+                return dateStr.slice(0, 4);
+            }
+            return fallback;
+        }
+
+        function ensureYearBucket(year) {
+            const y = String(year || activeYear || "2026");
+            if (!state.years || typeof state.years !== 'object') {
+                state.years = {};
+            }
+            if (!state.years[y]) {
+                state.years[y] = createEmptyYearBucket();
+            }
+            const bucket = state.years[y];
+            bucket.crops = Array.isArray(bucket.crops) ? bucket.crops : [];
+            bucket.metricDefs = Array.isArray(bucket.metricDefs) ? bucket.metricDefs : [];
+            bucket.measurements = Array.isArray(bucket.measurements) ? bucket.measurements : [];
+            bucket.harvests = Array.isArray(bucket.harvests) ? bucket.harvests : [];
+            bucket.layoutBoxes = Array.isArray(bucket.layoutBoxes) ? bucket.layoutBoxes : [];
+            return bucket;
+        }
+
+        function getYearBucket(year = activeYear) {
+            return ensureYearBucket(year);
+        }
+
+        function normalizeStateShape(raw) {
+            const base = {
+                lastUpdated: (raw && raw.lastUpdated) || new Date().toISOString().replace('T', ' ').slice(0, 16),
+                lastUpdatedBy: (raw && raw.lastUpdatedBy) || null,
+                activeYear: (raw && raw.activeYear) ? String(raw.activeYear) : "2026",
+                years: {},
+                logs: Array.isArray(raw && raw.logs) ? raw.logs : [],
+                tools: Array.isArray(raw && raw.tools) ? raw.tools : [],
+                toolTagList: Array.isArray(raw && raw.toolTagList) && raw.toolTagList.length
+                    ? [...raw.toolTagList]
+                    : [...DEFAULT_TOOL_TAGS]
+            };
+
+            if (raw && raw.years && typeof raw.years === 'object') {
+                Object.keys(raw.years).forEach(yr => {
+                    const y = String(yr);
+                    const src = raw.years[yr] || {};
+                    base.years[y] = {
+                        crops: Array.isArray(src.crops) ? src.crops : [],
+                        metricDefs: Array.isArray(src.metricDefs) ? src.metricDefs : [],
+                        measurements: Array.isArray(src.measurements) ? src.measurements : [],
+                        harvests: Array.isArray(src.harvests) ? src.harvests : [],
+                        layoutBoxes: Array.isArray(src.layoutBoxes) ? src.layoutBoxes : []
+                    };
+                });
+            }
+
+            // Migrate legacy flat data.json (crops, harvests, measurements, metricDefs, layoutBoxes) into year buckets
+            const hasLegacyData = raw && (
+                (Array.isArray(raw.crops) && raw.crops.length) ||
+                (Array.isArray(raw.harvests) && raw.harvests.length) ||
+                (Array.isArray(raw.measurements) && raw.measurements.length) ||
+                (Array.isArray(raw.metricDefs) && raw.metricDefs.length) ||
+                (Array.isArray(raw.layoutBoxes) && raw.layoutBoxes.length)
+            );
+
+            if (hasLegacyData) {
+                const defaultYr = detectYearFromDate(
+                    (raw.crops[0] && raw.crops[0].datePlanted) ||
+                    (raw.harvests[0] && raw.harvests[0].date) ||
+                    (raw.measurements[0] && raw.measurements[0].date),
+                    "2026"
+                );
+
+                const ensureTarget = (yr) => {
+                    if (!base.years[yr]) base.years[yr] = createEmptyYearBucket();
+                    return base.years[yr];
+                };
+
+                (raw.crops || []).forEach(c => {
+                    const yr = detectYearFromDate(c.datePlanted, defaultYr);
+                    ensureTarget(yr).crops.push({ ...c, year: yr });
+                });
+
+                (raw.harvests || []).forEach(h => {
+                    const yr = detectYearFromDate(h.date, defaultYr);
+                    ensureTarget(yr).harvests.push({ ...h, year: yr });
+                });
+
+                (raw.measurements || []).forEach(m => {
+                    const yr = detectYearFromDate(m.date, defaultYr);
+                    ensureTarget(yr).measurements.push({ ...m, year: yr });
+                });
+
+                (raw.metricDefs || []).forEach(md => {
+                    ensureTarget(defaultYr).metricDefs.push({ ...md, year: defaultYr });
+                });
+
+                (raw.layoutBoxes || []).forEach(b => {
+                    const yr = b.year ? String(b.year) : defaultYr;
+                    ensureTarget(yr).layoutBoxes.push({ ...b, year: yr });
+                });
+            }
+
+            if (Object.keys(base.years).length === 0) {
+                base.years["2026"] = createEmptyYearBucket();
+            }
+
+            return base;
+        }
+
+        function getAvailableYears() {
+            const set = new Set(Object.keys(state.years || {}));
+            set.add(String(activeYear));
+            set.add("2026");
+            return Array.from(set).sort((a, b) => Number(b) - Number(a));
+        }
+
+        function renderYearSelector() {
+            const select = document.getElementById('year-select');
+            if (!select) return;
+            const years = getAvailableYears();
+            if (!years.includes(String(activeYear))) {
+                activeYear = years[0] || "2026";
+            }
+            select.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+            select.value = String(activeYear);
+            state.activeYear = String(activeYear);
+
+            const badges = [
+                'inventory-year-badge',
+                'layout-year-badge',
+                'metrics-year-badge',
+                'harvest-year-badge'
+            ];
+            badges.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = activeYear;
+            });
+        }
+
+        function handleYearChange(newYear) {
+            activeYear = String(newYear);
+            state.activeYear = activeYear;
+            localStorage.setItem('gd_active_year', activeYear);
+            ensureYearBucket(activeYear);
+            resetCropForm();
+            resetMeasForm();
+            resetHarvestForm();
+            selectedBoxIndex = -1;
+            saveLocalState();
+            renderAll();
+        }
+
+        function promptAddYear() {
+            const input = prompt("Enter a 4-digit year to add (e.g. 2027):");
+            if (!input) return;
+            const yr = input.trim();
+            if (!/^\d{4}$/.test(yr)) {
+                alert("Please enter a valid 4-digit year (e.g., 2027).");
+                return;
+            }
+            ensureYearBucket(yr);
+            activeYear = yr;
+            state.activeYear = yr;
+            localStorage.setItem('gd_active_year', activeYear);
+            saveLocalState();
+            renderAll();
+        }
+
+        function getDefaultDateForActiveYear() {
+            const now = new Date();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${activeYear}-${month}-${day}`;
+        }
 
         function updateAuthUI() {
             const btn = document.getElementById('auth-btn');
@@ -1384,16 +1600,12 @@
             localStorage.removeItem('gd_pin');
             localStorage.removeItem('gd_user');
             
-            // Clear memory state
             state = {
                 lastUpdated: "Loading...",
                 lastUpdatedBy: null,
-                crops: [],
-                metricDefs: [],
-                measurements: [],
+                activeYear: "2026",
+                years: { "2026": createEmptyYearBucket() },
                 logs: [],
-                harvests: [],
-                layoutBoxes: [],
                 tools: [],
                 toolTagList: [...DEFAULT_TOOL_TAGS]
             };
@@ -1471,9 +1683,10 @@
         }
 
         function inferHarvestUnits() {
-            state.crops.forEach(crop => {
+            const bucket = getYearBucket();
+            bucket.crops.forEach(crop => {
                 if (!crop.harvestUnit) {
-                    const match = state.harvests.find(h => h.cropId === crop.id && h.unit);
+                    const match = bucket.harvests.find(h => h.cropId === crop.id && h.unit);
                     crop.harvestUnit = match ? match.unit : 'lbs';
                 }
             });
@@ -1491,7 +1704,6 @@
         }
 
         async function fetchRepoData() {
-            // Guard: Do not load data if user is not logged in
             if (!activePin) return;
 
             try {
@@ -1499,18 +1711,10 @@
                 if (!res.ok) throw new Error("Could not fetch data.json");
                 const data = await res.json();
 
-                state = {
-                    lastUpdated: data.lastUpdated || new Date().toISOString().replace('T', ' ').slice(0, 16),
-                    lastUpdatedBy: data.lastUpdatedBy || null,
-                    crops: data.crops || [],
-                    metricDefs: data.metricDefs || [],
-                    measurements: data.measurements || [],
-                    logs: data.logs || [],
-                    harvests: data.harvests || [],
-                    layoutBoxes: data.layoutBoxes || [],
-                    tools: data.tools || [],
-                    toolTagList: data.toolTagList || [...DEFAULT_TOOL_TAGS]
-                };
+                state = normalizeStateShape(data);
+                const savedYear = localStorage.getItem('gd_active_year');
+                activeYear = savedYear || state.activeYear || "2026";
+                ensureYearBucket(activeYear);
 
                 ensureToolDefaults();
                 inferHarvestUnits();
@@ -1524,7 +1728,9 @@
 
         function saveLocalState() {
             if (!activePin) return;
+            state.activeYear = String(activeYear);
             localStorage.setItem('gd_state', JSON.stringify(state));
+            localStorage.setItem('gd_active_year', String(activeYear));
             const byStr = state.lastUpdatedBy ? ` (by ${state.lastUpdatedBy})` : '';
             document.getElementById('last-updated-display').innerText = `Last Synced: ${state.lastUpdated}${byStr}`;
         }
@@ -1533,9 +1739,11 @@
             if (!activePin) return;
             const stored = localStorage.getItem('gd_state');
             if (stored) {
-                state = JSON.parse(stored);
+                state = normalizeStateShape(JSON.parse(stored));
             }
-            if (!state.layoutBoxes) state.layoutBoxes = [];
+            const savedYear = localStorage.getItem('gd_active_year');
+            if (savedYear) activeYear = String(savedYear);
+            ensureYearBucket(activeYear);
             ensureToolDefaults();
             inferHarvestUnits();
             const byStr = state.lastUpdatedBy ? ` (by ${state.lastUpdatedBy})` : '';
@@ -1557,7 +1765,7 @@
         }
 
         function archiveCurrentSeason() {
-            const name = document.getElementById('archive-name').value.trim() || 'season';
+            const name = document.getElementById('archive-name').value.trim() || 'garden_all_years';
             const fileName = `${name}_data.json`;
             const jsonStr = JSON.stringify(state, null, 2);
 
@@ -1568,7 +1776,7 @@
             link.click();
             URL.revokeObjectURL(link.href);
 
-            alert(`Archived current dataset as ${fileName}!`);
+            alert(`Exported full multi-year dataset as ${fileName}!`);
         }
 
         function exportToExcel() {
@@ -1577,14 +1785,14 @@
                 return;
             }
 
-            const name = document.getElementById('archive-name').value.trim() || 'garden_data';
+            const bucket = getYearBucket();
+            const name = document.getElementById('archive-name').value.trim() || `garden_${activeYear}`;
             const fileName = `${name}.xlsx`;
             const wb = XLSX.utils.book_new();
 
             const { totals: harvestTotals } = calculateHarvestTotals();
 
-            // 1. Crops Tab
-            const cropsData = state.crops.map(c => {
+            const cropsData = bucket.crops.map(c => {
                 let harvestSummary = "0";
                 if (harvestTotals[c.id]) {
                     harvestSummary = Object.entries(harvestTotals[c.id])
@@ -1592,6 +1800,7 @@
                         .join(', ');
                 }
                 return {
+                    "Year": activeYear,
                     "Crop ID": c.id,
                     "Crop Name": c.name,
                     "Date Planted": c.datePlanted || "",
@@ -1604,13 +1813,13 @@
             });
             const wsCrops = XLSX.utils.json_to_sheet(cropsData.length ? cropsData : [{}]);
 
-            // 2. Metrics Tab (Actual Measurements Log)
-            const measurementsData = [...state.measurements]
+            const measurementsData = [...bucket.measurements]
                 .sort((a,b) => new Date(b.date) - new Date(a.date))
                 .map(m => {
-                    const crop = state.crops.find(c => c.id === m.cropId);
-                    const metric = state.metricDefs.find(md => md.id === m.metricId);
+                    const crop = bucket.crops.find(c => c.id === m.cropId);
+                    const metric = bucket.metricDefs.find(md => md.id === m.metricId);
                     return {
+                        "Year": activeYear,
                         "Date": m.date || "",
                         "Crop": crop ? crop.name : "Deleted",
                         "Metric": metric ? metric.name : "Unknown",
@@ -1621,8 +1830,8 @@
                 });
             const wsMeasurements = XLSX.utils.json_to_sheet(measurementsData.length ? measurementsData : [{}]);
 
-            // 3. Metric Definitions Tab
-            const metricDefsData = state.metricDefs.map(m => ({
+            const metricDefsData = bucket.metricDefs.map(m => ({
+                "Year": activeYear,
                 "Metric ID": m.id,
                 "Metric Name": m.name,
                 "Unit": m.unit,
@@ -1630,36 +1839,22 @@
             }));
             const wsMetricDefs = XLSX.utils.json_to_sheet(metricDefsData.length ? metricDefsData : [{}]);
 
-            // 4. Field Logs Tab
             const logsData = [...state.logs]
                 .sort((a,b) => new Date(b.date) - new Date(a.date))
-                .map(l => {
-                    const tagsList = Array.isArray(l.tags) ? l.tags : [];
-                    let tagNames = "";
-                    if (tagsList.includes('ALL')) {
-                        tagNames = "All Crops";
-                    } else {
-                        tagNames = tagsList.map(tid => {
-                            const c = state.crops.find(crop => crop.id === tid);
-                            return c ? c.name : '';
-                        }).filter(Boolean).join(', ');
-                    }
-                    return {
-                        "Date": l.date || "",
-                        "Tagged Crops": tagNames || "General",
-                        "Notes": l.notes || "",
-                        "Attached Photos": (l.photos || []).join(', '),
-                        "Author": l.author || ""
-                    };
-                });
+                .map(l => ({
+                    "Date": l.date || "",
+                    "Notes": l.notes || "",
+                    "Attached Photos": (l.photos || []).join(', '),
+                    "Author": l.author || ""
+                }));
             const wsLogs = XLSX.utils.json_to_sheet(logsData.length ? logsData : [{}]);
 
-            // 5. Harvests Tab
-            const harvestsData = [...state.harvests]
+            const harvestsData = [...bucket.harvests]
                 .sort((a,b) => new Date(b.date) - new Date(a.date))
                 .map(h => {
-                    const crop = state.crops.find(c => c.id === h.cropId);
+                    const crop = bucket.crops.find(c => c.id === h.cropId);
                     return {
+                        "Year": activeYear,
                         "Date": h.date || "",
                         "Crop": crop ? crop.name : "Deleted",
                         "Quantity": h.qty,
@@ -1669,7 +1864,6 @@
                 });
             const wsHarvests = XLSX.utils.json_to_sheet(harvestsData.length ? harvestsData : [{}]);
 
-            // 6. Tools Tab
             const toolsData = (state.tools || []).map(t => ({
                 "Tool Name": t.name,
                 "Type": t.type,
@@ -1679,7 +1873,6 @@
             }));
             const wsTools = XLSX.utils.json_to_sheet(toolsData.length ? toolsData : [{}]);
 
-            // Add sheets to workbook
             XLSX.utils.book_append_sheet(wb, wsCrops, "Crops");
             XLSX.utils.book_append_sheet(wb, wsMeasurements, "Metrics");
             XLSX.utils.book_append_sheet(wb, wsMetricDefs, "Metric Definitions");
@@ -1687,24 +1880,9 @@
             XLSX.utils.book_append_sheet(wb, wsHarvests, "Harvests");
             XLSX.utils.book_append_sheet(wb, wsTools, "Tools");
 
-            // Enable auto-filters and auto column width for all sheets
             [wsCrops, wsMeasurements, wsMetricDefs, wsLogs, wsHarvests, wsTools].forEach(ws => {
                 if (ws['!ref']) {
                     ws['!autofilter'] = { ref: ws['!ref'] };
-                    const range = XLSX.utils.decode_range(ws['!ref']);
-                    const colWidths = [];
-                    for (let C = range.s.c; C <= range.e.c; ++C) {
-                        let maxLen = 10;
-                        for (let R = range.s.r; R <= range.e.r; ++R) {
-                            const cell = ws[XLSX.utils.encode_cell({r: R, c: C})];
-                            if (cell && cell.v) {
-                                const len = String(cell.v).length;
-                                if (len > maxLen) maxLen = Math.min(len, 50);
-                            }
-                        }
-                        colWidths.push({ wch: maxLen + 2 });
-                    }
-                    ws['!cols'] = colWidths;
                 }
             });
 
@@ -1722,24 +1900,40 @@
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
-                    const loadedData = JSON.parse(e.target.result);
-                    state = {
-                        lastUpdated: loadedData.lastUpdated || 'Historical Load',
-                        lastUpdatedBy: loadedData.lastUpdatedBy || null,
-                        crops: loadedData.crops || [],
-                        metricDefs: loadedData.metricDefs || [],
-                        measurements: loadedData.measurements || [],
-                        logs: loadedData.logs || [],
-                        harvests: loadedData.harvests || [],
-                        layoutBoxes: loadedData.layoutBoxes || [],
-                        tools: loadedData.tools || [],
-                        toolTagList: loadedData.toolTagList || [...DEFAULT_TOOL_TAGS]
-                    };
+                    const incoming = normalizeStateShape(JSON.parse(e.target.result));
+
+                    // Merge year buckets without destroying other years
+                    Object.entries(incoming.years).forEach(([yr, bucket]) => {
+                        const target = ensureYearBucket(yr);
+                        const mergeById = (dst, src) => {
+                            const existingIds = new Set(dst.map(x => x.id));
+                            src.forEach(item => {
+                                if (!existingIds.has(item.id)) dst.push(item);
+                            });
+                        };
+                        mergeById(target.crops, bucket.crops);
+                        mergeById(target.metricDefs, bucket.metricDefs);
+                        mergeById(target.measurements, bucket.measurements);
+                        mergeById(target.harvests, bucket.harvests);
+                        mergeById(target.layoutBoxes, bucket.layoutBoxes);
+                    });
+
+                    // Merge shared logs and tools by id
+                    const logIds = new Set(state.logs.map(l => l.id));
+                    incoming.logs.forEach(l => { if (!logIds.has(l.id)) state.logs.push(l); });
+
+                    const toolIds = new Set(state.tools.map(t => t.id));
+                    incoming.tools.forEach(t => { if (!toolIds.has(t.id)) state.tools.push(t); });
+
+                    incoming.toolTagList.forEach(tag => {
+                        if (!state.toolTagList.includes(tag)) state.toolTagList.push(tag);
+                    });
+
                     ensureToolDefaults();
                     inferHarvestUnits();
                     saveState();
                     closeSettingsModal();
-                    alert(`Successfully loaded historical dataset from ${file.name}`);
+                    alert(`Merged dataset from ${file.name} into multi-year store.`);
                 } catch (err) {
                     alert("Error parsing JSON file: " + err.message);
                 }
@@ -1747,40 +1941,28 @@
             reader.readAsText(file);
         }
 
-        function confirmResetAllData() {
+        function confirmResetSelectedYearData() {
             promptHardDelete(
-                "Are you sure you want to CLEAR ALL CURRENT DATA? Make sure you have archived your current season data first!",
+                `Clear ONLY ${activeYear} inventory, layout, metrics, and harvests? Shared logs, tools, and other years will stay intact.`,
                 () => {
-                    state = {
-                        lastUpdated: new Date().toISOString().replace('T', ' ').slice(0, 16),
-                        lastUpdatedBy: activeUser || null,
-                        crops: [],
-                        metricDefs: [],
-                        measurements: [],
-                        logs: [],
-                        harvests: [],
-                        layoutBoxes: [],
-                        tools: [],
-                        toolTagList: [...DEFAULT_TOOL_TAGS]
-                    };
+                    state.years[activeYear] = createEmptyYearBucket();
+                    selectedBoxIndex = -1;
                     saveState();
                     closeSettingsModal();
-                    alert("All active season data has been reset.");
+                    alert(`Cleared ${activeYear} season data.`);
                 }
             );
         }
 
         function init() {
-            const today = new Date().toISOString().split('T')[0];
-            const dateInputs = ['crop-date-planted', 'meas-date', 'log-date', 'harvest-date'];
-            dateInputs.forEach(id => {
+            const defaultDate = getDefaultDateForActiveYear();
+            ['crop-date-planted', 'meas-date', 'log-date', 'harvest-date'].forEach(id => {
                 const el = document.getElementById(id);
-                if (el && !el.value) el.value = today;
+                if (el && !el.value) el.value = defaultDate;
             });
 
             setupTouchResizer();
 
-            // Check if user has an active session saved in localStorage
             if (activePin) {
                 unlockDashboard();
             }
@@ -1847,9 +2029,10 @@
             window.addEventListener('touchend', onEnd);
         }
 
-        // --- CROP INVENTORY MODULE ---
+        // --- CROP INVENTORY MODULE (PER YEAR) ---
         function handleCropSubmit(e) {
             e.preventDefault();
+            const bucket = getYearBucket();
             const id = document.getElementById('crop-id').value;
             const name = document.getElementById('crop-name').value.trim();
             const datePlanted = document.getElementById('crop-date-planted').value;
@@ -1858,17 +2041,19 @@
             const harvestUnit = document.getElementById('crop-harvest-unit').value.trim() || 'lbs';
 
             if (id) {
-                const crop = state.crops.find(c => c.id === id);
+                const crop = bucket.crops.find(c => c.id === id);
                 if (crop) {
                     crop.name = name;
                     crop.datePlanted = datePlanted;
                     crop.amountPlanted = amountPlanted;
                     crop.dateRipening = dateRipening;
                     crop.harvestUnit = harvestUnit;
+                    crop.year = activeYear;
                 }
             } else {
-                state.crops.push({
+                bucket.crops.push({
                     id: generateId(),
+                    year: activeYear,
                     name,
                     datePlanted,
                     amountPlanted,
@@ -1883,7 +2068,8 @@
         }
 
         function editCrop(id) {
-            const crop = state.crops.find(c => c.id === id);
+            const bucket = getYearBucket();
+            const crop = bucket.crops.find(c => c.id === id);
             if (!crop) return;
 
             document.getElementById('crop-id').value = crop.id;
@@ -1902,12 +2088,13 @@
         }
 
         function deleteCrop(id) {
-            const crop = state.crops.find(c => c.id === id);
+            const bucket = getYearBucket();
+            const crop = bucket.crops.find(c => c.id === id);
             promptHardDelete(
-                `Are you sure you want to permanently remove "${crop.name}"? This will impact metrics and logs associated with this crop.`,
+                `Are you sure you want to permanently remove "${crop ? crop.name : 'this crop'}" from ${activeYear}?`,
                 () => {
-                    state.crops = state.crops.filter(c => c.id !== id);
-                    state.layoutBoxes = state.layoutBoxes.filter(b => b.cropId !== id);
+                    bucket.crops = bucket.crops.filter(c => c.id !== id);
+                    bucket.layoutBoxes = bucket.layoutBoxes.filter(b => b.cropId !== id);
                     saveState();
                 }
             );
@@ -1916,17 +2103,18 @@
         function resetCropForm() {
             document.getElementById('crop-id').value = '';
             document.getElementById('crop-form').reset();
-            document.getElementById('crop-date-planted').value = new Date().toISOString().split('T')[0];
+            document.getElementById('crop-date-planted').value = getDefaultDateForActiveYear();
             document.getElementById('crop-form-title').innerText = "Add New Crop";
             document.getElementById('crop-save-btn').innerText = "Save Crop";
             document.getElementById('crop-cancel-btn').style.display = 'none';
         }
 
         function calculateHarvestTotals() {
+            const bucket = getYearBucket();
             const totals = {};
             const precision = {};
 
-            state.harvests.forEach(h => {
+            bucket.harvests.forEach(h => {
                 if (!totals[h.cropId]) totals[h.cropId] = {};
                 if (!totals[h.cropId][h.unit]) totals[h.cropId][h.unit] = 0;
                 
@@ -1949,17 +2137,18 @@
         }
 
         function renderInventory() {
+            const bucket = getYearBucket();
             const tbody = document.getElementById('inventory-table-body');
             tbody.innerHTML = '';
 
             const { totals: harvestTotals, precision: harvestPrecision } = calculateHarvestTotals();
 
-            if (state.crops.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No crops added yet. Populate your master inventory to start tracking!</td></tr>`;
+            if (bucket.crops.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No crops recorded for ${activeYear}.</td></tr>`;
                 return;
             }
 
-            state.crops.forEach(crop => {
+            bucket.crops.forEach(crop => {
                 let harvestDisplay = "0";
                 if (harvestTotals[crop.id]) {
                     harvestDisplay = Object.entries(harvestTotals[crop.id])
@@ -1989,7 +2178,7 @@
             });
         }
 
-        // --- LAYOUT EDITOR ENGINE ---
+        // --- LAYOUT EDITOR ENGINE (PER YEAR) ---
         let selectedBoxIndex = -1;
         let isDrawingLayout = false;
         let isDraggingLayout = false;
@@ -1998,12 +2187,13 @@
         let drawStartPos = { x: 0, y: 0 };
 
         function renderLayoutCropSelector() {
+            const bucket = getYearBucket();
             const select = document.getElementById('layout-crop-select');
             if (!select) return;
             const currentVal = select.value;
 
-            select.innerHTML = state.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-            if (currentVal && state.crops.some(c => c.id === currentVal)) {
+            select.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            if (currentVal && bucket.crops.some(c => c.id === currentVal)) {
                 select.value = currentVal;
             }
         }
@@ -2043,11 +2233,12 @@
         }
 
         function onLayoutMouseDown(e) {
+            const bucket = getYearBucket();
             const canvas = document.getElementById('layoutCanvas');
             const pos = getCanvasCoords(e, canvas);
 
             if (selectedBoxIndex >= 0) {
-                const box = state.layoutBoxes[selectedBoxIndex];
+                const box = bucket.layoutBoxes[selectedBoxIndex];
                 if (box) {
                     const handleX = box.x + box.w;
                     const handleY = box.y + box.h;
@@ -2059,8 +2250,8 @@
             }
 
             let hitIndex = -1;
-            for (let i = state.layoutBoxes.length - 1; i >= 0; i--) {
-                const b = state.layoutBoxes[i];
+            for (let i = bucket.layoutBoxes.length - 1; i >= 0; i--) {
+                const b = bucket.layoutBoxes[i];
                 if (pos.x >= b.x && pos.x <= b.x + b.w && pos.y >= b.y && pos.y <= b.y + b.h) {
                     hitIndex = i;
                     break;
@@ -2071,15 +2262,15 @@
                 selectedBoxIndex = hitIndex;
                 isDraggingLayout = true;
                 dragOffset = {
-                    x: pos.x - state.layoutBoxes[hitIndex].x,
-                    y: pos.y - state.layoutBoxes[hitIndex].y
+                    x: pos.x - bucket.layoutBoxes[hitIndex].x,
+                    y: pos.y - bucket.layoutBoxes[hitIndex].y
                 };
                 renderLayoutCanvas();
                 return;
             }
 
-            if (state.crops.length === 0) {
-                alert("Please add crops to your Master Inventory first!");
+            if (bucket.crops.length === 0) {
+                alert(`Please add crops to your ${activeYear} inventory first!`);
                 return;
             }
 
@@ -2094,16 +2285,17 @@
         }
 
         function onLayoutMouseMove(e) {
+            const bucket = getYearBucket();
             const canvas = document.getElementById('layoutCanvas');
             const pos = getCanvasCoords(e, canvas);
 
             if (isResizingLayout && selectedBoxIndex >= 0) {
-                const box = state.layoutBoxes[selectedBoxIndex];
+                const box = bucket.layoutBoxes[selectedBoxIndex];
                 box.w = Math.max(0.02, pos.x - box.x);
                 box.h = Math.max(0.02, pos.y - box.y);
                 renderLayoutCanvas();
             } else if (isDraggingLayout && selectedBoxIndex >= 0) {
-                const box = state.layoutBoxes[selectedBoxIndex];
+                const box = bucket.layoutBoxes[selectedBoxIndex];
                 box.x = Math.max(0, Math.min(1 - box.w, pos.x - dragOffset.x));
                 box.y = Math.max(0, Math.min(1 - box.h, pos.y - dragOffset.y));
                 renderLayoutCanvas();
@@ -2118,6 +2310,7 @@
         }
 
         function onLayoutMouseUp(e) {
+            const bucket = getYearBucket();
             if (isDrawingLayout) {
                 const canvas = document.getElementById('layoutCanvas');
                 let endPos = drawStartPos;
@@ -2141,14 +2334,15 @@
                     const cropId = cropSelect.value;
                     const color = colorInput ? colorInput.value : '#4caf50';
 
-                    state.layoutBoxes.push({
+                    bucket.layoutBoxes.push({
                         id: generateId(),
+                        year: activeYear,
                         cropId,
                         color,
                         x, y, w, h
                     });
 
-                    selectedBoxIndex = state.layoutBoxes.length - 1;
+                    selectedBoxIndex = bucket.layoutBoxes.length - 1;
                     saveState();
                 }
             } else if (isDraggingLayout || isResizingLayout) {
@@ -2162,8 +2356,9 @@
         }
 
         function clearSelectedLayoutBox() {
-            if (selectedBoxIndex >= 0 && selectedBoxIndex < state.layoutBoxes.length) {
-                state.layoutBoxes.splice(selectedBoxIndex, 1);
+            const bucket = getYearBucket();
+            if (selectedBoxIndex >= 0 && selectedBoxIndex < bucket.layoutBoxes.length) {
+                bucket.layoutBoxes.splice(selectedBoxIndex, 1);
                 selectedBoxIndex = -1;
                 saveState();
             } else {
@@ -2172,14 +2367,16 @@
         }
 
         function clearAllLayoutBoxes() {
-            if (confirm("Are you sure you want to clear all mapped crop boxes from the layout diagram?")) {
-                state.layoutBoxes = [];
+            const bucket = getYearBucket();
+            if (confirm(`Are you sure you want to clear all mapped crop boxes for ${activeYear}?`)) {
+                bucket.layoutBoxes = [];
                 selectedBoxIndex = -1;
                 saveState();
             }
         }
 
         function renderLayoutCanvas(currentMousePos = null) {
+            const bucket = getYearBucket();
             const canvas = document.getElementById('layoutCanvas');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
@@ -2196,13 +2393,13 @@
 
             ctx.clearRect(0, 0, w, h);
 
-            state.layoutBoxes.forEach((b, idx) => {
+            bucket.layoutBoxes.forEach((b, idx) => {
                 const boxX = b.x * w;
                 const boxY = b.y * h;
                 const boxW = b.w * w;
                 const boxH = b.h * h;
 
-                const crop = state.crops.find(c => c.id === b.cropId);
+                const crop = bucket.crops.find(c => c.id === b.cropId);
                 const labelText = crop ? crop.name : 'Crop Box';
 
                 ctx.fillStyle = b.color || '#4caf50';
@@ -2259,14 +2456,16 @@
             }
         }
 
-        // --- METRICS MODULE ---
+        // --- METRICS MODULE (PER YEAR) ---
         function handleMetricDefSubmit(e) {
             e.preventDefault();
+            const bucket = getYearBucket();
             const name = document.getElementById('metric-name').value.trim();
             const unit = document.getElementById('metric-unit').value.trim();
 
-            state.metricDefs.push({
+            bucket.metricDefs.push({
                 id: generateId(),
+                year: activeYear,
                 name,
                 unit,
                 isNew: true,
@@ -2279,6 +2478,7 @@
 
         function handleMeasurementSubmit(e) {
             e.preventDefault();
+            const bucket = getYearBucket();
             const id = document.getElementById('meas-id').value;
             const cropId = document.getElementById('meas-crop').value;
             const metricId = document.getElementById('meas-metric').value;
@@ -2286,16 +2486,18 @@
             const value = parseFloat(document.getElementById('meas-value').value);
 
             if (id) {
-                const meas = state.measurements.find(m => m.id === id);
+                const meas = bucket.measurements.find(m => m.id === id);
                 if (meas) {
                     meas.cropId = cropId;
                     meas.metricId = metricId;
                     meas.date = date;
                     meas.value = value;
+                    meas.year = activeYear;
                 }
             } else {
-                state.measurements.push({
+                bucket.measurements.push({
                     id: generateId(),
+                    year: activeYear,
                     cropId,
                     metricId,
                     date,
@@ -2309,7 +2511,8 @@
         }
 
         function editMeas(id) {
-            const m = state.measurements.find(m => m.id === id);
+            const bucket = getYearBucket();
+            const m = bucket.measurements.find(m => m.id === id);
             if (!m) return;
 
             document.getElementById('meas-id').value = m.id;
@@ -2329,16 +2532,17 @@
         }
 
         function deleteMeas(id) {
+            const bucket = getYearBucket();
             promptHardDelete(
                 "Are you sure you want to remove this measurement point?",
                 () => {
-                    const deletedMeas = state.measurements.find(m => m.id === id);
-                    state.measurements = state.measurements.filter(m => m.id !== id);
+                    const deletedMeas = bucket.measurements.find(m => m.id === id);
+                    bucket.measurements = bucket.measurements.filter(m => m.id !== id);
 
                     if (deletedMeas) {
-                        const remaining = state.measurements.some(m => m.metricId === deletedMeas.metricId);
+                        const remaining = bucket.measurements.some(m => m.metricId === deletedMeas.metricId);
                         if (!remaining) {
-                            const def = state.metricDefs.find(m => m.id === deletedMeas.metricId);
+                            const def = bucket.metricDefs.find(m => m.id === deletedMeas.metricId);
                             if (def) def.isNew = false;
                         }
                     }
@@ -2353,7 +2557,7 @@
             const form = document.getElementById('meas-form');
             if (form) form.reset();
 
-            document.getElementById('meas-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('meas-date').value = getDefaultDateForActiveYear();
             
             const titleEl = document.getElementById('meas-form-title');
             if (titleEl) titleEl.innerText = "2. Add Measurement";
@@ -2363,17 +2567,18 @@
         }
 
         function renderMetricsUI() {
+            const bucket = getYearBucket();
             const measCropSelect = document.getElementById('meas-crop');
             const chartCropSelect = document.getElementById('chart-filter-crop');
 
             const prevMeasCrop = measCropSelect.value;
             const prevChartCrop = chartCropSelect.value;
 
-            measCropSelect.innerHTML = state.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-            chartCropSelect.innerHTML = `<option value="ALL">All Crops</option>` + state.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            measCropSelect.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            chartCropSelect.innerHTML = `<option value="ALL">All Crops</option>` + bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
-            if (prevMeasCrop) measCropSelect.value = prevMeasCrop;
-            if (prevChartCrop) chartCropSelect.value = prevChartCrop;
+            if (prevMeasCrop && bucket.crops.some(c => c.id === prevMeasCrop)) measCropSelect.value = prevMeasCrop;
+            if (prevChartCrop && (prevChartCrop === 'ALL' || bucket.crops.some(c => c.id === prevChartCrop))) chartCropSelect.value = prevChartCrop;
 
             const measMetricSelect = document.getElementById('meas-metric');
             const chartMetricSelect = document.getElementById('chart-filter-metric');
@@ -2381,8 +2586,8 @@
             const prevMeasMetric = measMetricSelect.value;
             const prevChartMetric = chartMetricSelect.value;
 
-            const activeMetricDefs = state.metricDefs.filter(m => {
-                const hasMeasurements = state.measurements.some(meas => meas.metricId === m.id);
+            const activeMetricDefs = bucket.metricDefs.filter(m => {
+                const hasMeasurements = bucket.measurements.some(meas => meas.metricId === m.id);
                 const isFreshlyCreated = m.isNew === true;
                 return hasMeasurements || isFreshlyCreated;
             });
@@ -2402,16 +2607,16 @@
             if (!tbody) return;
             tbody.innerHTML = '';
 
-            if (state.measurements.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No measurements logged yet.</td></tr>`;
+            if (bucket.measurements.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No measurements logged for ${activeYear}.</td></tr>`;
                 return;
             }
 
-            const sorted = [...state.measurements].sort((a,b) => new Date(b.date) - new Date(a.date));
+            const sorted = [...bucket.measurements].sort((a,b) => new Date(b.date) - new Date(a.date));
 
             sorted.forEach(m => {
-                const crop = state.crops.find(c => c.id === m.cropId);
-                const metric = state.metricDefs.find(md => md.id === m.metricId);
+                const crop = bucket.crops.find(c => c.id === m.cropId);
+                const metric = bucket.metricDefs.find(md => md.id === m.metricId);
                 const authorBadge = m.author ? `<span class="author-tag">${m.author}</span>` : '';
 
                 const tr = document.createElement('tr');
@@ -2430,6 +2635,7 @@
         }
 
         function renderChart() {
+            const bucket = getYearBucket();
             const canvas = document.getElementById('metricsChart');
             const legendContainer = document.getElementById('chart-legend');
             if (!canvas) return;
@@ -2438,6 +2644,17 @@
             const metricSelect = document.getElementById('chart-filter-metric');
             if (!metricSelect || !metricSelect.value) {
                 if (legendContainer) legendContainer.innerHTML = '';
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    canvas.width = rect.width * window.devicePixelRatio;
+                    canvas.height = rect.height * window.devicePixelRatio;
+                    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+                    ctx.clearRect(0, 0, rect.width, rect.height);
+                    ctx.fillStyle = "#607d8b";
+                    ctx.font = "12px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText(`No metrics for ${activeYear}`, rect.width / 2, rect.height / 2);
+                }
                 return;
             }
 
@@ -2457,7 +2674,7 @@
             const selectedCropId = cropSelect ? cropSelect.value : 'ALL';
             const selectedMetricId = metricSelect.value;
 
-            let filtered = state.measurements.filter(m => m.metricId === selectedMetricId);
+            let filtered = bucket.measurements.filter(m => m.metricId === selectedMetricId);
             if (selectedCropId && selectedCropId !== 'ALL') {
                 filtered = filtered.filter(m => m.cropId === selectedCropId);
             }
@@ -2467,7 +2684,7 @@
                 ctx.fillStyle = "#607d8b";
                 ctx.font = "12px sans-serif";
                 ctx.textAlign = "center";
-                ctx.fillText("No data available for filters", width / 2, height / 2);
+                ctx.fillText(`No data available for ${activeYear}`, width / 2, height / 2);
                 return;
             }
 
@@ -2539,7 +2756,7 @@
                 const strokeColor = colors[colorIdx % colors.length];
                 colorIdx++;
 
-                const cropObj = state.crops.find(c => c.id === cropId);
+                const cropObj = bucket.crops.find(c => c.id === cropId);
                 const cropName = cropObj ? cropObj.name : 'Unknown Crop';
 
                 if (legendContainer) {
@@ -2593,10 +2810,19 @@
             renderChart();
         }
 
-        // --- FIELD LOGS MODULE ---
-        let localStagedPhotos = {}; 
+        // --- FIELD LOGS MODULE (CARRIES OVER ALL YEARS) ---
+        function getAllKnownCrops() {
+            const map = new Map();
+            Object.values(state.years || {}).forEach(bucket => {
+                (bucket.crops || []).forEach(c => {
+                    if (!map.has(c.id)) map.set(c.id, c);
+                });
+            });
+            return Array.from(map.values());
+        }
 
         function renderLogTagsSelector() {
+            const allCrops = getAllKnownCrops();
             const container = document.getElementById('log-tags-container');
             container.innerHTML = `
                 <label class="tag-option">
@@ -2605,7 +2831,7 @@
                 </label>
             `;
 
-            state.crops.forEach(c => {
+            allCrops.forEach(c => {
                 container.innerHTML += `
                     <label class="tag-option">
                         <input type="checkbox" value="${c.id}" class="crop-tag-chk">
@@ -2755,7 +2981,7 @@
         function resetLogForm() {
             document.getElementById('log-id').value = '';
             document.getElementById('log-form').reset();
-            document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('log-date').value = getDefaultDateForActiveYear();
             document.getElementById('log-form-title').innerText = "New Field Log";
             document.getElementById('log-save-btn').innerText = "Save Log Entry";
             document.getElementById('log-cancel-btn').style.display = 'none';
@@ -2765,12 +2991,13 @@
 
         function renderLogs() {
             renderLogTagsSelector();
+            const allCrops = getAllKnownCrops();
 
             const logsFilterSelect = document.getElementById('logs-filter-crop');
             const prevFilter = logsFilterSelect.value;
 
-            logsFilterSelect.innerHTML = `<option value="ALL">All Crops</option>` + state.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-            if (prevFilter && (prevFilter === 'ALL' || state.crops.some(c => c.id === prevFilter))) {
+            logsFilterSelect.innerHTML = `<option value="ALL">All Crops</option>` + allCrops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            if (prevFilter && (prevFilter === 'ALL' || allCrops.some(c => c.id === prevFilter))) {
                 logsFilterSelect.value = prevFilter;
             }
 
@@ -2814,7 +3041,7 @@
                     tagsDisplay = `<span class="badge" style="background:#c8e6c9;">All</span>`;
                 } else {
                     tagsDisplay = tagsList.map(tid => {
-                        const crop = state.crops.find(c => c.id === tid);
+                        const crop = allCrops.find(c => c.id === tid);
                         return crop ? `<span class="badge">${crop.name}</span>` : '';
                     }).join(' ');
                 }
@@ -2845,7 +3072,7 @@
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td>${l.date ? l.date.slice(5) : 'N/A'}${authorBadge}</td>
+                    <td>${l.date || 'N/A'}${authorBadge}</td>
                     <td>${tagsDisplay || '<em>General</em>'}</td>
                     <td style="white-space: pre-wrap;">${safeNotes}${photosGallery}</td>
                     <td class="actions-cell">
@@ -2875,10 +3102,11 @@
             document.getElementById('lightbox-modal').classList.remove('active');
         }
 
-        // --- HARVEST MODULE ---
+        // --- HARVEST MODULE (PER YEAR) ---
         function onHarvestCropSelectChange() {
+            const bucket = getYearBucket();
             const cropId = document.getElementById('harvest-crop').value;
-            const crop = state.crops.find(c => c.id === cropId);
+            const crop = bucket.crops.find(c => c.id === cropId);
             const unitInput = document.getElementById('harvest-unit');
             if (crop && crop.harvestUnit) {
                 unitInput.value = crop.harvestUnit;
@@ -2889,6 +3117,7 @@
 
         function handleHarvestSubmit(e) {
             e.preventDefault();
+            const bucket = getYearBucket();
             const id = document.getElementById('harvest-id').value;
             const date = document.getElementById('harvest-date').value;
             const cropId = document.getElementById('harvest-crop').value;
@@ -2896,16 +3125,18 @@
             const unit = document.getElementById('harvest-unit').value.trim() || 'lbs';
 
             if (id) {
-                const h = state.harvests.find(item => item.id === id);
+                const h = bucket.harvests.find(item => item.id === id);
                 if (h) {
                     h.date = date;
                     h.cropId = cropId;
                     h.qty = qty;
                     h.unit = unit;
+                    h.year = activeYear;
                 }
             } else {
-                state.harvests.push({
+                bucket.harvests.push({
                     id: generateId(),
+                    year: activeYear,
                     date,
                     cropId,
                     qty,
@@ -2919,7 +3150,8 @@
         }
 
         function editHarvest(id) {
-            const h = state.harvests.find(item => item.id === id);
+            const bucket = getYearBucket();
+            const h = bucket.harvests.find(item => item.id === id);
             if (!h) return;
 
             document.getElementById('harvest-id').value = h.id;
@@ -2937,10 +3169,11 @@
         }
 
         function deleteHarvest(id) {
+            const bucket = getYearBucket();
             promptHardDelete(
                 "Are you sure you want to remove this harvest entry?",
                 () => {
-                    state.harvests = state.harvests.filter(h => h.id !== id);
+                    bucket.harvests = bucket.harvests.filter(h => h.id !== id);
                     saveState();
                 }
             );
@@ -2949,7 +3182,7 @@
         function resetHarvestForm() {
             document.getElementById('harvest-id').value = '';
             document.getElementById('harvest-form').reset();
-            document.getElementById('harvest-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('harvest-date').value = getDefaultDateForActiveYear();
             onHarvestCropSelectChange();
             document.getElementById('harvest-form-title').innerText = "Log Harvest";
             document.getElementById('harvest-save-btn').innerText = "Record Harvest";
@@ -2957,19 +3190,20 @@
         }
 
         function renderHarvestUI() {
+            const bucket = getYearBucket();
             const harvestCropSelect = document.getElementById('harvest-crop');
             const harvestFilterSelect = document.getElementById('harvest-filter-crop');
 
             const prevFormVal = harvestCropSelect.value;
             const prevFilterVal = harvestFilterSelect.value;
 
-            harvestCropSelect.innerHTML = state.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-            if (prevFormVal && state.crops.some(c => c.id === prevFormVal)) {
+            harvestCropSelect.innerHTML = bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            if (prevFormVal && bucket.crops.some(c => c.id === prevFormVal)) {
                 harvestCropSelect.value = prevFormVal;
             }
 
-            harvestFilterSelect.innerHTML = `<option value="ALL">All Crops</option>` + state.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-            if (prevFilterVal && (prevFilterVal === 'ALL' || state.crops.some(c => c.id === prevFilterVal))) {
+            harvestFilterSelect.innerHTML = `<option value="ALL">All Crops</option>` + bucket.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            if (prevFilterVal && (prevFilterVal === 'ALL' || bucket.crops.some(c => c.id === prevFilterVal))) {
                 harvestFilterSelect.value = prevFilterVal;
             }
 
@@ -2978,15 +3212,15 @@
             const tbody = document.getElementById('harvest-table-body');
             tbody.innerHTML = '';
 
-            if (state.harvests.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No harvests recorded yet.</td></tr>`;
+            if (bucket.harvests.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No harvests recorded for ${activeYear}.</td></tr>`;
                 return;
             }
 
             const selectedFilterCropId = harvestFilterSelect.value;
-            let filtered = state.harvests;
+            let filtered = bucket.harvests;
             if (selectedFilterCropId && selectedFilterCropId !== 'ALL') {
-                filtered = state.harvests.filter(h => h.cropId === selectedFilterCropId);
+                filtered = bucket.harvests.filter(h => h.cropId === selectedFilterCropId);
             }
 
             if (filtered.length === 0) {
@@ -2997,7 +3231,7 @@
             const sorted = [...filtered].sort((a,b) => new Date(b.date) - new Date(a.date));
 
             sorted.forEach(h => {
-                const crop = state.crops.find(c => c.id === h.cropId);
+                const crop = bucket.crops.find(c => c.id === h.cropId);
                 const authorBadge = h.author ? `<span class="author-tag">${h.author}</span>` : '';
 
                 const tr = document.createElement('tr');
@@ -3014,7 +3248,7 @@
             });
         }
 
-        // --- TOOLS & TREATMENTS MODULE ---
+        // --- TOOLS & TREATMENTS MODULE (CARRIES OVER ALL YEARS) ---
         function renderToolTagsSelector() {
             const container = document.getElementById('tool-tags-container');
             if (!container) return;
@@ -3190,6 +3424,7 @@
                 const timestampStr = `${year}-${month}-${day} ${hours}:${mins}`;
 
                 state.lastUpdated = timestampStr;
+                state.activeYear = String(activeYear);
 
                 btn.innerText = "⏳ Syncing Data & Uploading Photos...";
                 btn.disabled = true;
@@ -3249,6 +3484,9 @@
         }
 
         function renderAll() {
+            renderYearSelector();
+            const bucket = getYearBucket();
+
             renderInventory();
             renderLayoutCropSelector();
             renderMetricsUI();
@@ -3257,8 +3495,9 @@
             renderToolsUI();
 
             const toolsCount = state.tools ? state.tools.length : 0;
+            const logsCount = state.logs ? state.logs.length : 0;
             document.getElementById('stats-summary').innerText = 
-                `Tracking ${state.crops.length} Crop Type(s) | ${state.harvests.length} Harvest Records | ${toolsCount} Tool(s) | ${state.layoutBoxes ? state.layoutBoxes.length : 0} Mapped Plot Zones`;
+                `Year ${activeYear}: ${bucket.crops.length} Crop(s) | ${bucket.harvests.length} Harvest(s) | ${bucket.layoutBoxes.length} Plot Zone(s) | Shared: ${logsCount} Log(s), ${toolsCount} Tool(s)`;
 
             renderChart();
             renderLayoutCanvas();
